@@ -1,0 +1,460 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#000000" />
+<title>承認欲求モンスター飼育日記 〜静寂へのカウントダウン〜</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        keyframes: {
+          noiseShift: {
+            '0%':   { transform: 'translate(0, 0)' },
+            '100%': { transform: 'translate(-20px, -20px)' }
+          },
+          fadeUp: {
+            '0%':   { opacity: 0, transform: 'translateY(6px)' },
+            '100%': { opacity: 1, transform: 'translateY(0)' }
+          }
+        },
+        animation: {
+          noiseShift: 'noiseShift 0.2s steps(1) infinite',
+          fadeUp: 'fadeUp 0.25s ease-out'
+        }
+      }
+    }
+  };
+</script>
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<style>
+  html, body, #root { height: 100%; margin: 0; background: #000; color: #fff;
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  body { overscroll-behavior: none; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel" data-presets="react">
+const { useState, useEffect, useMemo, useCallback, useRef } = React;
+
+// ================================================================
+// Inline SVG icons (lucide ライセンス: ISC)
+// ================================================================
+const I = (paths, strokeWidth = 2) => ({ className = "h-4 w-4" }) =>
+  React.createElement("svg", {
+    xmlns: "http://www.w3.org/2000/svg",
+    viewBox: "0 0 24 24",
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth,
+    strokeLinecap: "round",
+    strokeLinejoin: "round",
+    className
+  }, React.createElement("g", { dangerouslySetInnerHTML: { __html: paths } }));
+
+const Bell = I('<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>');
+const BellOff = I('<path d="M8.7 3A6 6 0 0 1 18 8c0 1.9.2 3.4.5 4.6"/><path d="M17 17H3s3-2 3-9a6 6 0 0 1 .2-1.5"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/><line x1="2" y1="2" x2="22" y2="22"/>');
+const Eye = I('<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>');
+const Flame = I('<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5Z"/>');
+const Heart = I('<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>');
+const HeartCrack = I('<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/><path d="M12 5L9.04 7.96a2.17 2.17 0 0 0 0 3.08v0c.82.82 2.13.85 3 .07l2.07-1.9a2.82 2.82 0 0 1 3.79 0l2.96 2.7"/>');
+const MessageSquare = I('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>');
+const Smile = I('<circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/>');
+const Sparkles = I('<path d="M12 3l1.9 4.3L18 9l-4.1 1.7L12 15l-1.9-4.3L6 9l4.1-1.7Z"/><path d="M5 17l1 2 2 1-2 1-1 2-1-2-2-1 2-1z"/><path d="M19 13l.8 1.7L21.5 15l-1.7.8L19 17.5l-.8-1.7L16.5 15l1.7-.8z"/>');
+const Volume2 = I('<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>');
+const Wifi = I('<path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/>');
+const SignalIcon = I('<path d="M2 20h.01"/><path d="M7 20v-4"/><path d="M12 20v-8"/><path d="M17 20V8"/><path d="M22 4v16"/>');
+const BatteryFull = I('<rect x="2" y="7" width="16" height="10" rx="2" ry="2"/><line x1="22" y1="11" x2="22" y2="13"/><line x1="6" y1="11" x2="6" y2="13"/><line x1="10" y1="11" x2="10" y2="13"/><line x1="14" y1="11" x2="14" y2="13"/>');
+const RefreshCw = I('<polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>');
+const Ghost = I('<path d="M9 10h.01"/><path d="M15 10h.01"/><path d="M12 2a8 8 0 0 0-8 8v12l3-3 2.5 2 2.5-2 2.5 2 2.5-2 3 3V10a8 8 0 0 0-8-8z"/>');
+const Skull = I('<circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><path d="M8 20v2h8v-2"/><path d="M12.5 17l-.5-1-.5 1z"/><path d="M16 20a2 2 0 0 0 1.56-3.25A8 8 0 1 0 6 16.83V18a2 2 0 0 0 2 2z"/>');
+
+// ================================================================
+// 定数
+// ================================================================
+const MAX_NOTIFS = 5;
+const SPAWN_INTERVAL_MS = 2400;
+const DECAY_INTERVAL_MS = 1500;
+
+const MESSAGE_POOL = {
+  1: [
+    "なんで既読つけないの？？死にたい",
+    "今どこ？誰といるの？写真送って",
+    "愛してる愛してる愛してる愛してる",
+    "もう一生連絡しないから。本当に。",
+    "LINE全部消すね。さようなら。",
+    "今から会いに行っていい？🔪",
+    "私のこと嫌いになった？ねえ？",
+    "電話に出て。今すぐ。お願い。"
+  ],
+  2: [
+    "さっきから何回送ってると思ってるの",
+    "仕事と私、どっちが大切なの？",
+    "別れる？別れたいの？はっきりして",
+    "ごめん重いよね…でも不安で…",
+    "既読つくの早いのになんで返信くれないの",
+    "今日誰かと予定ある？私は暇だよ",
+    "SNSに女の子いいねしてたけど誰？"
+  ],
+  3: [
+    "今日ちょっと寂しいかも🥲",
+    "明日の夜とか会えたりする？",
+    "ごめん、さっきは言い過ぎたかも",
+    "最近ちょっと依存しすぎてたよね",
+    "今日仕事どうだった？おつかれ",
+    "カウンセリング行ってみようかな"
+  ],
+  4: [
+    "今日友達とカフェ行ってきた☕",
+    "新しい趣味始めたよ！陶芸！",
+    "自分の時間も大事にしてみてる",
+    "おつかれさま、今日もよかったね",
+    "最近ちょっと自分に自信ついたかも"
+  ],
+  5: [
+    "お互いのペースで大丈夫だよ🌱",
+    "今日美術館行ってきた、楽しかった",
+    "自分の機嫌は自分でとれるようになった",
+    "依存してた頃の私、恥ずかしい笑",
+    "ありがとう、見守ってくれて"
+  ]
+};
+
+const FAREWELL_LINES = [
+  "私、もう大丈夫みたい。",
+  "一人でも幸せでいられるようになった。",
+  "見守ってくれて、本当にありがとう。",
+  "またいつか、対等な友達として。"
+];
+
+// ================================================================
+// ヘルパー
+// ================================================================
+const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+const clamp = (v, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, v));
+const uid = () => Math.random().toString(36).slice(2, 9);
+
+function getVibe({ dep, indep, level, panicFlash }) {
+  if (panicFlash) return { bg: "bg-red-950", text: "text-red-100" };
+  if (level >= 5) return {
+    bg: "bg-gradient-to-br from-pink-100 via-sky-100 to-emerald-100",
+    text: "text-slate-800"
+  };
+  if (level >= 4) return {
+    bg: "bg-gradient-to-br from-indigo-900 via-purple-800 to-rose-700",
+    text: "text-slate-100"
+  };
+  if (dep > 80) return {
+    bg: "bg-gradient-to-b from-black via-red-950 to-black",
+    text: "text-rose-100"
+  };
+  return {
+    bg: "bg-gradient-to-b from-black via-slate-950 to-zinc-900",
+    text: "text-slate-100"
+  };
+}
+
+function formatClock() {
+  const d = new Date();
+  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+}
+
+// ================================================================
+// App
+// ================================================================
+function App() {
+  const [dep, setDep] = useState(50);
+  const [indep, setIndep] = useState(5);
+  const [level, setLevel] = useState(1);
+  const [notifs, setNotifs] = useState([]);
+  const [status, setStatus] = useState("playing");
+  const [panicFlash, setPanicFlash] = useState(false);
+  const [noise, setNoise] = useState(false);
+  const [combo, setCombo] = useState(0);
+  const [farewellIdx, setFarewellIdx] = useState(0);
+  const [appFading, setAppFading] = useState(false);
+  const [clock, setClock] = useState(formatClock());
+
+  // スポーン
+  useEffect(() => {
+    if (status !== "playing") return;
+    const spawn = () => {
+      setNotifs((prev) => {
+        if (prev.length >= MAX_NOTIFS) return prev;
+        const pool = MESSAGE_POOL[level] || MESSAGE_POOL[5];
+        return [...prev, { id: uid(), text: pick(pool), bornAt: Date.now(), level }];
+      });
+    };
+    if (notifs.length === 0) spawn();
+    const t = setInterval(spawn, Math.max(900, SPAWN_INTERVAL_MS - level * 200));
+    return () => clearInterval(t);
+  }, [status, level]);
+
+  // 画面溢れ → 依存上昇
+  useEffect(() => {
+    if (status !== "playing") return;
+    if (notifs.length >= MAX_NOTIFS) setDep((d) => Math.min(100, d + 2));
+  }, [notifs.length, status]);
+
+  // 時間減衰
+  useEffect(() => {
+    if (status !== "playing") return;
+    const t = setInterval(() => {
+      setDep((d) => clamp(d + (level >= 4 ? -1 : 0.3)));
+    }, DECAY_INTERVAL_MS);
+    return () => clearInterval(t);
+  }, [status, level]);
+
+  // 時計
+  useEffect(() => {
+    const t = setInterval(() => setClock(formatClock()), 30000);
+    return () => clearInterval(t);
+  }, []);
+
+  // ゲームオーバー
+  useEffect(() => {
+    if (status !== "playing") return;
+    if (dep >= 100) { setStatus("explode"); setPanicFlash(true); }
+    else if (dep <= 0 && indep < 100) setStatus("ghosted");
+  }, [dep, indep, status]);
+
+  // 勝利
+  useEffect(() => {
+    if (status !== "playing") return;
+    if (indep >= 100) { setStatus("won"); setNotifs([]); }
+  }, [indep, status]);
+
+  // レベル更新
+  useEffect(() => {
+    setLevel(clamp(1 + Math.floor(indep / 20), 1, 5));
+  }, [indep]);
+
+  // お別れ演出
+  useEffect(() => {
+    if (status !== "won") return;
+    let idx = 0;
+    const t = setInterval(() => {
+      idx += 1;
+      if (idx >= FAREWELL_LINES.length) {
+        clearInterval(t);
+        setStatus("farewell");
+        setTimeout(() => setAppFading(true), 2200);
+        return;
+      }
+      setFarewellIdx(idx);
+    }, 1700);
+    return () => clearInterval(t);
+  }, [status]);
+
+  // エフェクト解除
+  useEffect(() => {
+    if (!panicFlash) return;
+    const t = setTimeout(() => setPanicFlash(false), 400);
+    return () => clearTimeout(t);
+  }, [panicFlash]);
+  useEffect(() => {
+    if (!noise) return;
+    const t = setTimeout(() => setNoise(false), 260);
+    return () => clearTimeout(t);
+  }, [noise]);
+
+  // アクション
+  const applyAction = useCallback((kind) => {
+    if (status !== "playing") return;
+    setNotifs((prev) => prev.slice(0, -1));
+    let depDelta = 0, indepDelta = 0, flash = false;
+    if (kind === "read") {
+      if (indep < 25) { depDelta = 15; flash = true; }
+      else { depDelta = -12; indepDelta = 1; }
+    } else if (kind === "stamp") { depDelta = -3; indepDelta = 2; }
+    else if (kind === "longtext") { depDelta = 8; indepDelta = 4; }
+    setDep((d) => clamp(d + depDelta));
+    setIndep((i) => clamp(i + indepDelta));
+    setCombo((c) => c + 1);
+    if (flash) { setPanicFlash(true); setNoise(true); }
+  }, [status, indep]);
+
+  const restart = useCallback(() => {
+    setDep(50); setIndep(5); setLevel(1);
+    setNotifs([]); setStatus("playing");
+    setPanicFlash(false); setNoise(false);
+    setCombo(0); setFarewellIdx(0); setAppFading(false);
+  }, []);
+
+  const vibe = useMemo(() => getVibe({ dep, indep, level, panicFlash }), [dep, indep, level, panicFlash]);
+  const stackable = [...notifs].reverse();
+
+  if (appFading) {
+    return (
+      <div className="fixed inset-0 grid place-items-center bg-black text-white">
+        <div className="animate-pulse text-center">
+          <BellOff className="mx-auto mb-4 h-12 w-12 text-slate-600" />
+          <p className="text-sm text-slate-500">通知はもう来ません</p>
+          <p className="mt-2 text-xs text-slate-700">- fin -</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className={`relative min-h-screen w-full overflow-hidden transition-colors duration-700 ${vibe.bg} ${vibe.text}`}>
+      {noise && (
+        <div className="pointer-events-none absolute inset-0 z-50 animate-noiseShift"
+             style={{ backgroundImage: "repeating-linear-gradient(45deg, rgba(255,0,80,0.22) 0 4px, transparent 4px 8px)" }} />
+      )}
+      {panicFlash && <div className="pointer-events-none absolute inset-0 z-40 bg-red-600/30" />}
+
+      <div className="relative mx-auto flex min-h-screen w-full max-w-md flex-col">
+        {/* ステータスバー */}
+        <div className="flex items-center justify-between px-6 pt-4 text-[11px] font-medium opacity-80">
+          <span>{clock}</span>
+          <div className="flex items-center gap-1.5">
+            <SignalIcon className="h-3.5 w-3.5" />
+            <Wifi className="h-3.5 w-3.5" />
+            <BatteryFull className="h-4 w-4" />
+          </div>
+        </div>
+
+        {/* ロック画面風ヘッダー */}
+        <div className="px-6 pt-6 text-center">
+          <p className="text-[11px] uppercase tracking-[0.35em] opacity-60">
+            {new Date().toLocaleDateString("ja-JP", { month: "long", day: "numeric", weekday: "long" })}
+          </p>
+          <p className="mt-1 text-6xl font-extralight tracking-tight">{clock}</p>
+          <p className="mt-2 text-xs opacity-70">
+            承認欲求モンスター飼育日記 <span className="opacity-50">/</span> 静寂へのカウントダウン
+          </p>
+        </div>
+
+        {/* HUD */}
+        <div className="mx-6 mt-5 space-y-2 rounded-2xl border border-white/10 bg-black/30 p-3 backdrop-blur-md">
+          <Meter label="依存度" value={dep} danger={dep > 80 || dep < 10} color="rose" Icon={HeartCrack} />
+          <Meter label="自立心" value={indep} color="emerald" Icon={Sparkles} />
+          <div className="flex items-center justify-between pt-1 text-[11px] opacity-80">
+            <span className="flex items-center gap-1"><Flame className="h-3.5 w-3.5 text-amber-400" />更生レベル Lv.{level}</span>
+            <span className="flex items-center gap-1"><MessageSquare className="h-3.5 w-3.5" /> 受信 {notifs.length}/{MAX_NOTIFS}</span>
+            <span className="opacity-60">コンボ {combo}</span>
+          </div>
+        </div>
+
+        {/* 通知 */}
+        <div className="relative flex-1 px-4 pt-4 pb-40">
+          <div className="flex flex-col gap-2">
+            {stackable.length === 0 && status === "playing" && (
+              <div className="rounded-2xl border border-white/10 bg-white/5 p-6 text-center text-xs opacity-60">…しばらく静か。</div>
+            )}
+            {stackable.map((n, i) => (
+              <NotificationCard key={n.id} text={n.text} level={n.level} bornAt={n.bornAt} highlighted={i === 0 && status === "playing"} />
+            ))}
+          </div>
+
+          {status !== "playing" && (
+            <Overlay status={status} farewell={FAREWELL_LINES.slice(0, farewellIdx + 1)} onRetry={restart} />
+          )}
+        </div>
+
+        {/* アクションバー */}
+        {status === "playing" && (
+          <div className="fixed bottom-0 left-1/2 z-20 w-full max-w-md -translate-x-1/2 px-4 pb-5">
+            <div className="flex items-stretch gap-2 rounded-3xl border border-white/10 bg-black/70 p-2 shadow-[0_10px_40px_rgba(0,0,0,0.6)] backdrop-blur-xl">
+              <ActionButton onClick={() => applyAction("read")} color="sky" Icon={Eye} title="既読スルー" sub="依存↓ / 自立↑ (逆上注意)" />
+              <ActionButton onClick={() => applyAction("stamp")} color="emerald" Icon={Smile} title="スタンプ" sub="安定 / 軽い自立" />
+              <ActionButton onClick={() => applyAction("longtext")} color="rose" Icon={Heart} title="長文返し" sub="依存↑↑ / 自立↑↑" />
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Meter({ label, value, color, Icon, danger }) {
+  const palette = { rose: "from-rose-500 to-pink-400", emerald: "from-emerald-400 to-teal-300" }[color];
+  return (
+    <div>
+      <div className="mb-1 flex items-center justify-between text-[11px]">
+        <span className="flex items-center gap-1 opacity-80">{Icon && <Icon className="h-3.5 w-3.5" />}{label}</span>
+        <span className={danger ? "text-rose-300" : "opacity-80"}>{Math.round(value)}%</span>
+      </div>
+      <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+        <div className={`h-full rounded-full bg-gradient-to-r ${palette} transition-all duration-300 ${danger ? "animate-pulse" : ""}`} style={{ width: `${value}%` }} />
+      </div>
+    </div>
+  );
+}
+
+function NotificationCard({ text, level, bornAt, highlighted }) {
+  const ageSec = Math.max(0, Math.floor((Date.now() - bornAt) / 1000));
+  const tone = level <= 2 ? "border-rose-500/40 bg-rose-500/10"
+             : level >= 4 ? "border-emerald-400/40 bg-emerald-400/10"
+             : "border-white/15 bg-white/10";
+  return (
+    <div className={`relative rounded-2xl border ${tone} px-4 py-3 text-sm backdrop-blur-md transition-transform animate-fadeUp ${highlighted ? "scale-[1.01] shadow-[0_0_25px_rgba(244,114,182,0.25)]" : "opacity-80"}`}>
+      <div className="mb-1 flex items-center justify-between text-[10px] opacity-70">
+        <span className="flex items-center gap-1"><Bell className="h-3 w-3" />メッセージ · いま</span>
+        <span>{ageSec < 60 ? `${ageSec}s` : "1m前"}</span>
+      </div>
+      <p className="leading-snug">{text}</p>
+    </div>
+  );
+}
+
+function ActionButton({ onClick, color, Icon, title, sub }) {
+  const palette = {
+    sky: "from-sky-500/30 to-sky-400/10 text-sky-100 hover:from-sky-500/50",
+    emerald: "from-emerald-500/30 to-emerald-400/10 text-emerald-100 hover:from-emerald-500/50",
+    rose: "from-rose-500/30 to-rose-400/10 text-rose-100 hover:from-rose-500/50"
+  }[color];
+  return (
+    <button onClick={onClick} className={`flex flex-1 flex-col items-center justify-center gap-1 rounded-2xl border border-white/10 bg-gradient-to-br ${palette} px-2 py-3 transition-all active:scale-95`}>
+      <Icon className="h-5 w-5" />
+      <span className="text-xs font-semibold">{title}</span>
+      <span className="text-[9px] opacity-70">{sub}</span>
+    </button>
+  );
+}
+
+function Overlay({ status, farewell, onRetry }) {
+  const map = {
+    explode:  { Icon: Skull,   title: "爆発",           desc: "依存度が限界突破。関係は崩壊した…。", cta: "もう一度", tone: "text-rose-300" },
+    ghosted:  { Icon: Ghost,   title: "失踪",           desc: "相手はあなたの前から消えた。",     cta: "もう一度", tone: "text-sky-300" },
+    won:      { Icon: Volume2, title: "静寂が訪れた",    desc: null,                               cta: null,      tone: "text-emerald-300" },
+    farewell: { Icon: Volume2, title: "静寂が訪れた",    desc: null,                               cta: null,      tone: "text-emerald-300" }
+  };
+  const c = map[status];
+  if (!c) return null;
+  const { Icon, title, desc, cta, tone } = c;
+  return (
+    <div className="absolute inset-0 z-30 flex items-center justify-center p-6">
+      <div className="w-full max-w-xs rounded-3xl border border-white/15 bg-black/70 p-6 text-center backdrop-blur-xl">
+        <Icon className={`mx-auto h-10 w-10 ${tone}`} />
+        <h2 className="mt-3 text-xl font-bold">{title}</h2>
+        {desc && <p className="mt-2 text-xs opacity-80">{desc}</p>}
+        {(status === "won" || status === "farewell") && (
+          <div className="mt-4 space-y-2">
+            {farewell.map((line, i) => (
+              <p key={i} className="rounded-xl bg-white/5 px-3 py-2 text-xs opacity-90">{line}</p>
+            ))}
+          </div>
+        )}
+        {cta && (
+          <button onClick={onRetry} className="mt-5 inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-xs font-semibold hover:bg-white/20">
+            <RefreshCw className="h-3.5 w-3.5" /> {cta}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>
