@@ -1,0 +1,43 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+  font-family: system-ui, "Segoe UI", Roboto, "Noto Sans JP", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  background: #05050a;
+  color: #f8fafc;
+}
+
+.neon-text {
+  text-shadow: 0 0 10px rgba(255, 77, 196, 0.7), 0 0 20px rgba(168, 85, 247, 0.5);
+}
+
+.shimmer-bg {
+  background: linear-gradient(
+    110deg,
+    rgba(255, 77, 196, 0.15) 8%,
+    rgba(168, 85, 247, 0.25) 18%,
+    rgba(34, 211, 238, 0.15) 33%
+  );
+  background-size: 200% 100%;
+}
+
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
